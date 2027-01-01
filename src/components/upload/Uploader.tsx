@@ -53,6 +53,9 @@ export function Uploader({
   const wording = uploadWording({ video: allowVideo, maxFileBytes });
   const accept = useAccept(allowVideo);
 
+  // Non-breaking, so a narrow phone wraps between the two sentences.
+  const roomLeft = `${formatBytes(remainingBytes)} of room left.`.replace(/ /g, "\u00a0");
+
   const refused = [...queue.failed, ...queue.skipped];
 
   return (
@@ -86,7 +89,7 @@ export function Uploader({
         label={queue.busy ? `${working}…` : wording.action}
         captureLabel={wording.capture}
         chooseLabel={wording.choose}
-        hint={`${wording.hint} ${formatBytes(remainingBytes)} of room left.`}
+        hint={`${wording.hint} ${roomLeft}`}
         pickFor="guest-files"
         captureFor={variant === "split" ? "guest-camera" : undefined}
         onPick={library.open}
@@ -178,21 +181,21 @@ export function Uploader({
         )}
 
         {queue.completed > 0 && queue.inFlight === 0 && !queue.busy && (
-          <p className="mt-5 rounded-xl bg-blush shadow-sm p-4 text-center">
+          <p className="mt-4 rounded-xl bg-blush p-4 text-center text-small leading-normal text-balance shadow-sm sm:mt-5 sm:text-body">
             <strong>Thank you.</strong>{" "}
             {queue.completed === 1
               ? "It is with the host."
               : `All ${queue.completed} are with the host.`}{" "}
             Add more any time tonight.
             {queue.held > 0 && (
-              <span className="mt-2 block text-[0.9375rem] text-ash">
+              <span className="mt-2 block text-label text-ash sm:text-small">
                 {queue.held === 1 && queue.completed === 1
                   ? "The host is checking it before it goes on the wall."
                   : `${queue.held} of them are with the host to check before they go on the wall.`}
               </span>
             )}
             {queue.saved.from > queue.saved.to && queue.saved.to > 0 && (
-              <span className="mt-1 block font-mono text-[0.6875rem] uppercase tracking-[0.14em] text-ash">
+              <span className="mt-1.5 block font-mono text-micro uppercase tracking-[0.06em] text-ash">
                 sent {formatBytes(queue.saved.to)} instead of{" "}
                 {formatBytes(queue.saved.from)}
               </span>
