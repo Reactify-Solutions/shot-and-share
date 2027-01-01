@@ -83,7 +83,16 @@ export async function parseBody<S extends ZodTypeAny>(
   }
   const result = schema.safeParse(json);
   if (!result.success) {
-    throw new ApiError("bad_request", result.error.issues[0]?.message ?? "Invalid request.");
+    // Zod's wording is for us, not for the person holding the phone.
+    console.warn(
+      "[api] invalid body",
+      new URL(request.url).pathname,
+      result.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`),
+    );
+    throw new ApiError(
+      "bad_request",
+      "Something went wrong on our side. Refresh the page and try again.",
+    );
   }
   return result.data;
 }

@@ -324,18 +324,20 @@ export async function probeVideo(
     const longest = Math.max(width, height);
     const scale = Math.min(1, POSTER_MAX_EDGE / longest);
     const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(width * scale));
-    canvas.height = Math.max(1, Math.round(height * scale));
+    const posterWidth = Math.max(1, Math.round(width * scale));
+    const posterHeight = Math.max(1, Math.round(height * scale));
+    canvas.width = posterWidth;
+    canvas.height = posterHeight;
 
     const ctx = canvas.getContext("2d");
     if (!ctx) return { ...empty, width, height, durationSeconds };
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    ctx.drawImage(video, 0, 0, posterWidth, posterHeight);
 
     const encoded = await encodeToBudget(
       canvas,
       format,
-      canvas.width,
-      canvas.height,
+      posterWidth,
+      posterHeight,
       POSTER_BYTES_PER_MP,
     );
     freeCanvas(canvas);
@@ -345,8 +347,8 @@ export async function probeVideo(
         ? {
             blob: encoded.blob,
             format,
-            width: canvas.width,
-            height: canvas.height,
+            width: posterWidth,
+            height: posterHeight,
             quality: encoded.quality,
           }
         : null,
