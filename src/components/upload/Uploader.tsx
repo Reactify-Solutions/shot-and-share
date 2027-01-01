@@ -64,6 +64,7 @@ export function Uploader({
         ref={library.inputRef}
         type="file"
         multiple
+        autoComplete="off"
         accept={accept}
         className={HIDDEN_FILE_INPUT}
         tabIndex={-1}
@@ -74,6 +75,7 @@ export function Uploader({
         <input
           ref={camera.inputRef}
           type="file"
+          autoComplete="off"
           accept={accept}
           capture="environment"
           className={HIDDEN_FILE_INPUT}

@@ -7,6 +7,9 @@ export const SLIDE_GAP_PX = 16;
 
 export const PICTURE_ATTR = "data-picture";
 
+/** The foot of a video, where the browser draws its seek bar. */
+const VIDEO_CONTROLS_PX = 72;
+
 const SLOP_PX = 10;
 
 const TAP_MAX_MS = 500;
@@ -48,6 +51,10 @@ export function landing({
 
 export function tapDirection(x: number, width: number): -1 | 1 {
   return x >= width / 2 ? 1 : -1;
+}
+
+export function onVideoControls(y: number, videoBottom: number): boolean {
+  return y > videoBottom - VIDEO_CONTROLS_PX;
 }
 
 type Sample = { x: number; t: number };
@@ -162,7 +169,13 @@ export function useSwipe({
     }
     const touch = e.touches[0];
     const target = e.target instanceof Element ? e.target : null;
-    if (!touch || target?.closest("video")) {
+    const video = target?.closest("video");
+    if (
+      !touch ||
+      document.fullscreenElement ||
+      (video &&
+        onVideoControls(touch.clientY, video.getBoundingClientRect().bottom))
+    ) {
       gesture.current = null;
       return;
     }

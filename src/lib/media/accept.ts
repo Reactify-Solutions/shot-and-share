@@ -44,22 +44,20 @@ export const ACCEPT_ATTRIBUTE_ALL = [
 ].join(",");
 
 /**
- * Recent iOS hands the accept list to the system photo picker, which silently drops
- * anything it cannot resolve - a bare extension, or a type it has no mapping for.
+ * Recent iOS hands the accept list to the system photo picker, whose Add button does
+ * nothing when the list has an entry it cannot resolve, such as a bare extension.
  */
-export const SAFARI_ACCEPT_PHOTO = "image/*";
-export const SAFARI_ACCEPT_ALL = "image/*,video/*";
+export const WILDCARD_ACCEPT_PHOTO = "image/*";
+export const WILDCARD_ACCEPT_ALL = "image/*,video/*";
 
 /**
- * The iPad reports itself as a Mac, and Chrome and Edge put "Safari" in their own user
- * agents - so they are ruled out by name.
+ * Every browser on an iPhone or iPad opens Apple's picker, Chrome and Firefox included.
+ * The iPad can report itself as a Mac, so those are matched by their iOS names.
  */
-export function isSafari(ua: string | undefined | null): boolean {
+export function usesApplePicker(ua: string | undefined | null): boolean {
   if (!ua) return false;
-  if (/CriOS|FxiOS|EdgiOS|OPiOS|Chrome\/|Chromium|Edg\/|OPR\//.test(ua)) {
-    return false;
-  }
-  return /Safari\//.test(ua) || /iPhone|iPad|iPod/.test(ua);
+  if (/iPhone|iPad|iPod|CriOS|FxiOS|EdgiOS|OPiOS/.test(ua)) return true;
+  return /Safari\//.test(ua) && !/Chrome\/|Chromium|Android/.test(ua);
 }
 
 export function acceptAttribute({
@@ -69,7 +67,9 @@ export function acceptAttribute({
   video: boolean;
   ua?: string | null;
 }): string {
-  if (isSafari(ua)) return video ? SAFARI_ACCEPT_ALL : SAFARI_ACCEPT_PHOTO;
+  if (!ua || usesApplePicker(ua)) {
+    return video ? WILDCARD_ACCEPT_ALL : WILDCARD_ACCEPT_PHOTO;
+  }
   return video ? ACCEPT_ATTRIBUTE_ALL : ACCEPT_ATTRIBUTE_PHOTO;
 }
 

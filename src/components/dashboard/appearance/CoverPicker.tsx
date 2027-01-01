@@ -66,6 +66,7 @@ export function CoverPicker({
       <input
         ref={picker.inputRef}
         type="file"
+        autoComplete="off"
         accept={accept}
         id="cover-file"
         className={HIDDEN_FILE_INPUT}
