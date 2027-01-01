@@ -31,7 +31,8 @@ function authorised(request: Request): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-const CLAIM_MINUTES = 20;
+/** How long the links last, so also the longest a conversion can take. */
+const CLAIM_MINUTES = 240;
 
 export async function GET(request: Request) {
   return handle(async () => {
