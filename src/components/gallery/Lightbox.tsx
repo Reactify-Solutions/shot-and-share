@@ -355,21 +355,30 @@ function Slide({
   onLoad: () => void;
   warm: boolean;
 }) {
-  const still =
-    item.kind === "video"
-      ? (item.previewUrl ?? item.posterUrl)
-      : (item.fullUrl ?? item.previewUrl);
+  const isVideo = item.kind === "video";
+  const still = isVideo
+    ? (item.previewUrl ?? item.posterUrl)
+    : (item.fullUrl ?? item.previewUrl);
   const picture = { [PICTURE_ATTR]: "" };
   const stop = (e: React.MouseEvent) => e.stopPropagation();
 
   // The wall's thumbnail is already downloaded: show it at once, then the sharp copy.
   const standIn =
-    item.kind !== "video" &&
+    !isVideo &&
     item.width &&
     item.height &&
     item.previewUrl &&
     item.previewUrl !== still
       ? item.previewUrl
+      : null;
+
+  // The poster is smaller than the clip, so a video is sized by its own dimensions.
+  const videoFrame =
+    isVideo && item.width && item.height
+      ? {
+          aspectRatio: `${item.width} / ${item.height}`,
+          width: `min(${item.width}px, 100cqw, calc(100cqh * ${item.width / item.height}))`,
+        }
       : null;
 
   return (
@@ -396,11 +405,50 @@ function Slide({
         className={cx(
           "relative flex h-full w-full max-w-2xl items-center justify-center",
           // Clears the top buttons and the dock by the same gap.
-          item.kind === "video" && "pb-18 pt-14",
-          standIn && "[container-type:size]",
+          isVideo && "pb-18 pt-14",
+          (standIn || videoFrame) && "[container-type:size]",
         )}
       >
-        {standIn && still ? (
+        {videoFrame ? (
+          <div
+            // Not once it plays: a tap on the video must not turn the page.
+            {...(videoUrl ? null : picture)}
+            onClick={stop}
+            className={cx(
+              "relative overflow-hidden rounded-md shadow-[0_18px_50px_rgba(0,0,0,0.45)]",
+              !videoUrl && !(still && loaded) && "shimmer bg-well",
+            )}
+            style={videoFrame}
+          >
+            {videoUrl ? (
+              <video
+                src={videoUrl}
+                poster={item.posterUrl ?? undefined}
+                controls
+                playsInline
+                preload="metadata"
+                onError={onVideoError}
+                className="absolute inset-0 h-full w-full"
+              />
+            ) : (
+              still &&
+              warm && (
+                <Photo
+                  src={still}
+                  alt=""
+                  fill
+                  sizes={VIEW_SIZES}
+                  unoptimized
+                  onLoad={onLoad}
+                  {...(at === 0
+                    ? { priority: true }
+                    : { loading: "eager" as const, fetchPriority: "low" as const })}
+                  className="object-contain"
+                />
+              )
+            )}
+          </div>
+        ) : standIn && still ? (
           <div
             {...picture}
             onClick={stop}
@@ -455,7 +503,7 @@ function Slide({
                   "shimmer overflow-hidden rounded-md bg-well",
                   still
                     ? "absolute inset-0"
-                    : item.kind === "video"
+                    : isVideo
                       ? "aspect-video w-full"
                       : "aspect-square w-full",
                 )}
@@ -469,7 +517,7 @@ function Slide({
                 width={item.width ?? 1200}
                 height={item.height ?? 900}
                 sizes={VIEW_SIZES}
-                unoptimized={item.kind === "video" || undefined}
+                unoptimized={isVideo || undefined}
                 onLoad={onLoad}
                 onClick={stop}
                 {...(at === 0
