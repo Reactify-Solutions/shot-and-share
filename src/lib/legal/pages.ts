@@ -8,7 +8,7 @@ import { SITE } from "@/lib/seo";
 import { HARD_DELETE_GRACE_DAYS, KEEPING, KEEPING_NAME, TIERS, VAT_NOTE } from "@/lib/tiers";
 
 /** ISO date of the last edit to any legal page; also the sitemap's lastmod for them. */
-export const UPDATED_ON = "2026-12-12";
+export const UPDATED_ON = "2027-01-01";
 
 export const UPDATED = new Date(`${UPDATED_ON}T00:00:00Z`).toLocaleDateString(
   "en-GB",
@@ -281,11 +281,12 @@ const PRIVACY: LegalPage = {
       ],
     },
     {
-      heading: "Location data in photographs",
+      heading: "Location data in photos and videos",
       body: [
-        "Phone cameras write hidden data into a photo file, and it often includes the exact place the picture was taken. At a party in someone's home that is a home address, attached to a file the guest did not think twice about.",
-        "So we remove it. Photos are re-encoded in the guest's browser before they are uploaded, which drops the embedded camera data including location, and the copy that reaches our storage no longer carries it. Video has its location data stripped on our side during processing.",
-        "The consequence is worth knowing: the ZIP you download does not contain the original camera metadata either. An address that cannot leak is worth more than an exposure setting nobody reads.",
+        "Phone cameras write hidden data into photo and video files, and it often includes the exact place they were taken. At a party in someone's home that is a home address, attached to a file the guest did not think twice about.",
+        "So we remove it from photos. They are re-encoded in the guest's browser before they are uploaded, which drops the embedded camera data including location, and the copy that reaches our storage no longer carries it. The exception is a photo the browser cannot open, such as an iPhone HEIC file added from some browsers: that one is stored as it was sent.",
+        "We do not remove it from videos. A video is stored as it was sent, so if the phone saved a location in it, anyone who downloads the video can see it. To avoid that, turn off location for the camera before filming, or remove the location from the video before adding it.",
+        "The consequence for photos is worth knowing: the ZIP you download does not contain their original camera metadata either. An address that cannot leak is worth more than an exposure setting nobody reads.",
       ],
     },
     {
