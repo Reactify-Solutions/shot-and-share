@@ -230,17 +230,6 @@ export function Lightbox({
         </div>
 
         <div className="flex min-h-0 flex-col items-center gap-2.5">
-          {item.processing && (
-            <p
-              className={cx(
-                "max-w-sm rounded-2xl px-3.5 py-2 text-center text-label",
-                GLASS,
-              )}
-            >
-              Still being converted so it plays everywhere. Check back shortly.
-            </p>
-          )}
-
           <div
             className={cx(
               "pointer-events-auto relative flex max-w-full items-center gap-1 rounded-full p-1.5",
