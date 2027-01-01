@@ -157,3 +157,31 @@ describe("while the full photo is on its way", () => {
     expect(html).toContain("shimmer");
   });
 });
+
+describe("a video", () => {
+  const clip: MediaView = {
+    ...PHOTO,
+    kind: "video",
+    width: 1080,
+    height: 1920,
+    previewUrl: "/poster/01.webp",
+    posterUrl: "/poster/01.webp",
+    fullUrl: null,
+  };
+
+  it("is sized by the clip, not by its smaller poster", () => {
+    const html = markup({ item: clip, prev: null, next: null });
+    expect(html).toContain("aspect-ratio:1080 / 1920");
+    expect(html).toContain("min(1080px, 100cqw, calc(100cqh * 0.5625))");
+    expect(html).toContain("[container-type:size]");
+  });
+
+  it("still shows when its dimensions are unknown", () => {
+    const html = markup({
+      item: { ...clip, width: null, height: null },
+      prev: null,
+      next: null,
+    });
+    expect(html).toContain('src="/poster/01.webp"');
+  });
+});
