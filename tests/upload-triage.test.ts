@@ -24,6 +24,13 @@ describe("triage", () => {
     expect(result.skipped[0].upgrade).toBeFalsy();
   });
 
+  it("skips an empty file and says what to do about it", () => {
+    const empty = fake("IMG_1.mov", 0, "video/quicktime");
+    const result = triage([empty, fake("a.jpg", 5 * MB)], LIMITS);
+    expect(result.accepted.map((f) => f.name)).toEqual(["a.jpg"]);
+    expect(result.skipped[0].reason).toContain("empty");
+  });
+
   it("takes as many as the guest picked, however many that is", () => {
     const files = Array.from({ length: 250 }, (_, i) => fake(`${i}.jpg`, 1 * MB));
     const result = triage(files, LIMITS);

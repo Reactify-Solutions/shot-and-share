@@ -11,6 +11,7 @@ export const renditionSchema = z.object({
 
 const dimension = z.number().int().positive().max(60_000).optional().nullable();
 
+// A bad thumbnail or poster is dropped: it must never cost the guest the file itself.
 export const fileSchema = z.object({
   size: z.number().int().positive(),
   type: z.string().max(120),
@@ -18,7 +19,8 @@ export const fileSchema = z.object({
   thumb: renditionSchema
     .extend({ size: z.number().int().positive().max(MAX_THUMB_BYTES) })
     .optional()
-    .nullable(),
+    .nullable()
+    .catch(null),
   sourceWidth: dimension,
   sourceHeight: dimension,
   needsServer: z.boolean().default(false),
@@ -28,7 +30,8 @@ export const guestFileSchema = fileSchema.extend({
   poster: renditionSchema
     .extend({ size: z.number().int().positive().max(MAX_POSTER_BYTES) })
     .optional()
-    .nullable(),
+    .nullable()
+    .catch(null),
   durationSeconds: z.number().nonnegative().max(86_400).optional().nullable(),
   takenAt: z.string().datetime({ offset: true }).optional().nullable(),
 });

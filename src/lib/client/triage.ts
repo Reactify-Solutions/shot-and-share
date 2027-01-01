@@ -25,6 +25,16 @@ export function triage(files: File[], limits: TriageLimits): Triage {
   let room = limits.room;
 
   for (const file of files) {
+    // iOS can hand over a file still in iCloud with nothing in it.
+    if (file.size === 0) {
+      skipped.push({
+        file,
+        reason:
+          "Your phone sent this one empty. Open it in your photos app first, then add it again.",
+      });
+      continue;
+    }
+
     if (file.size > limits.maxFileBytes) {
       skipped.push({
         file,
