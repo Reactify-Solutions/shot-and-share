@@ -7,7 +7,7 @@ import {
   ACCEPT_ATTRIBUTE_ALL,
   ACCEPT_ATTRIBUTE_PHOTO,
   acceptAttribute,
-  isSafari,
+  usesApplePicker,
 } from "@/lib/media";
 
 const IPHONE_18 =
@@ -16,33 +16,34 @@ const IPAD =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15";
 const CHROME_ON_IOS =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/126.0.6478.54 Mobile/15E148 Safari/604.1";
+const CHROME_ON_IPAD =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/126.0.6478.54 Version/17.4 Safari/605.1.15";
 const CHROME =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
 const ANDROID =
   "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36";
 
 describe("what the file picker is asked for", () => {
-  it("knows Safari from the browsers that borrow its name", () => {
-    expect(isSafari(IPHONE_18)).toBe(true);
-    expect(isSafari(IPAD)).toBe(true);
-    expect(isSafari(CHROME)).toBe(false);
-    expect(isSafari(ANDROID)).toBe(false);
-    expect(isSafari(CHROME_ON_IOS)).toBe(false);
-    expect(isSafari(undefined)).toBe(false);
+  it("knows which browsers open Apple's picker", () => {
+    expect(usesApplePicker(IPHONE_18)).toBe(true);
+    expect(usesApplePicker(IPAD)).toBe(true);
+    expect(usesApplePicker(CHROME)).toBe(false);
+    expect(usesApplePicker(ANDROID)).toBe(false);
+    expect(usesApplePicker(CHROME_ON_IOS)).toBe(true);
+    expect(usesApplePicker(CHROME_ON_IPAD)).toBe(true);
+    expect(usesApplePicker(undefined)).toBe(false);
   });
 
-  it("gives Safari the two wildcards and nothing it cannot resolve", () => {
-    const photo = acceptAttribute({ video: false, ua: IPHONE_18 });
-    const all = acceptAttribute({ video: true, ua: IPHONE_18 });
-
-    expect(photo).toBe("image/*");
-    expect(all).toBe("image/*,video/*");
-
-    for (const accept of [photo, all]) {
-      expect(accept).not.toContain(".");
-      expect(accept).not.toContain("heif");
-      expect(accept).not.toContain("avif");
+  it("gives Apple's picker the two wildcards and nothing it cannot resolve", () => {
+    for (const ua of [IPHONE_18, IPAD, CHROME_ON_IOS, CHROME_ON_IPAD]) {
+      expect(acceptAttribute({ video: false, ua })).toBe("image/*");
+      expect(acceptAttribute({ video: true, ua })).toBe("image/*,video/*");
     }
+  });
+
+  it("starts on the wildcards, before the browser is known", () => {
+    expect(acceptAttribute({ video: false })).toBe("image/*");
+    expect(acceptAttribute({ video: true })).toBe("image/*,video/*");
   });
 
   it("keeps the long list for everything else", () => {
@@ -52,7 +53,6 @@ describe("what the file picker is asked for", () => {
     expect(acceptAttribute({ video: true, ua: ANDROID })).toBe(
       ACCEPT_ATTRIBUTE_ALL,
     );
-    expect(acceptAttribute({ video: true })).toBe(ACCEPT_ATTRIBUTE_ALL);
   });
 });
 
@@ -121,7 +121,7 @@ describe("browsers that are not the browser", () => {
     "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 340.0.0.19.109";
 
   it("still gives them Safari's accept list, since that is what they are", () => {
-    expect(isSafari(INSTAGRAM)).toBe(true);
+    expect(usesApplePicker(INSTAGRAM)).toBe(true);
     expect(acceptAttribute({ video: true, ua: INSTAGRAM })).toBe(
       "image/*,video/*",
     );

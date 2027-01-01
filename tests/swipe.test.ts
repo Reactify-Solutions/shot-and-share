@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { landing, tapDirection } from "@/hooks/gallery/useSwipe";
+import { landing, onVideoControls, tapDirection } from "@/hooks/gallery/useSwipe";
 
 const WIDTH = 400;
 const both = { width: WIDTH, hasPrev: true, hasNext: true };
@@ -32,6 +32,13 @@ describe("letting go of a drag", () => {
     expect(
       landing({ ...both, hasPrev: false, offset: 300, speed: 2 }),
     ).toBe(0);
+  });
+});
+
+describe("a touch on a video", () => {
+  it("is left to the player only along the seek bar", () => {
+    expect(onVideoControls(590, 600)).toBe(true);
+    expect(onVideoControls(300, 600)).toBe(false);
   });
 });
 

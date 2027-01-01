@@ -203,7 +203,8 @@ than the four lines this normally takes.
 
 | What breaks | What the picker does about it |
 |---|---|
-| Safari cannot confirm a selection when the accept list has entries it cannot resolve - a bare `.heic`, a type it has no mapping for. Older iOS ignored them; recent iOS does not | Safari is given `image/*` (and `video/*` on a plan with video) and nothing else. Every other browser keeps the long list, which is what a desktop file manager matches extensions against |
+| An iPhone cannot confirm a selection (Add does nothing) when the accept list has entries it cannot resolve - a bare `.heic`, a type it has no mapping for. Older iOS ignored them; recent iOS does not | Every browser on iOS, and Safari on a Mac, is given `image/*` (and `video/*` on a plan with video) and nothing else. The page also starts that way, since the picker can be opened before the script loads. Every other browser then gets the long list, which is what a desktop file manager matches extensions against |
+| Files picked before the script loaded have already fired their change event | The input is read once when the hook mounts |
 | A file input clipped to nothing by `sr-only` is not reliably openable from script on a phone | A real 1px box at zero opacity, behind the page and out of the tab order. Nothing marks it uninteractive |
 | The change event never arrives - the page was frozen, or the browser simply did not fire one | Native `change` **and** `input` listeners on the element itself, plus a sweep of the input when the page comes back into focus, twice more after a beat. Whichever arrives first wins; a selection is identified by its `FileList`, so the others are no-ops |
 | Files arrive while a batch is still running and get dropped | They are held and sent as soon as the queue is free |

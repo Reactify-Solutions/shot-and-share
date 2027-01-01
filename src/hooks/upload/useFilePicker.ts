@@ -47,6 +47,9 @@ export function useFilePicker(onFiles: (files: File[]) => void): FilePicker {
     input.addEventListener("change", deliver);
     input.addEventListener("input", deliver);
 
+    // Files picked before the script loaded: their change event is already gone.
+    take();
+
     /**
      * The safety net. If the change event never arrives, the files are still on
      * the input when the page comes back - so look then, and twice more after a
