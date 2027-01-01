@@ -51,7 +51,7 @@ export function UploadPanel(props: UploadPanelProps) {
 
 function Consent() {
   return (
-    <p className="mt-3 px-1 text-center text-[0.8125rem] leading-relaxed text-ash">
+    <p className="mt-3 px-1 text-center text-xs leading-relaxed text-ash sm:text-label">
       By uploading you confirm you have permission from the people in your
       photos.{" "}
       <a
@@ -76,7 +76,7 @@ function BigButton({
   children,
 }: UploadPanelProps) {
   return (
-    <div className={cx("card", preview ? "p-3" : "p-5 sm:p-6")}>
+    <div className={cx("card", preview ? "p-3" : "p-4 sm:p-6")}>
       <Action
         label={label}
         icon={<MdOutlineAddAPhoto aria-hidden className="shrink-0 text-[1.25em]" />}
@@ -86,7 +86,7 @@ function BigButton({
         preview={preview}
         className={cx(
           "w-full",
-          preview ? "py-2" : "min-h-16 py-4 text-[1.15rem] sm:py-5 sm:text-[1.3rem]",
+          preview ? "py-2" : "sm:min-h-16 sm:py-5 sm:text-[1.3rem]",
         )}
       />
       <Hint text={hint} preview={preview} className="text-center" />
@@ -117,7 +117,7 @@ function DropPanel({
       <span
         className={cx(
           "mt-3 block font-semibold leading-tight",
-          preview ? "text-label" : "text-lead",
+          preview ? "text-label" : "text-body sm:text-lead",
         )}
       >
         {label}
@@ -125,7 +125,7 @@ function DropPanel({
       <span
         className={cx(
           "mt-1 block text-ash",
-          preview ? "text-[0.625rem]" : "text-small",
+          preview ? "text-[0.625rem]" : "text-label sm:text-small",
         )}
       >
         {hint}
@@ -220,7 +220,7 @@ function SplitButtons({
   children,
 }: UploadPanelProps) {
   return (
-    <div className={cx("card", preview ? "p-3" : "p-5 sm:p-6")}>
+    <div className={cx("card", preview ? "p-3" : "p-4 sm:p-6")}>
       <div
         className={cx(
           "grid",
@@ -236,7 +236,7 @@ function SplitButtons({
           htmlFor={captureFor}
           onClick={onCapture}
           preview={preview}
-          className={preview ? "py-2" : "py-4"}
+          className={preview ? "py-2" : "sm:py-4"}
         />
         <Action
           label={chooseLabel}
@@ -246,7 +246,7 @@ function SplitButtons({
           onClick={onPick}
           preview={preview}
           variant="secondary"
-          className={preview ? "py-2" : "py-4"}
+          className={preview ? "py-2" : "sm:py-4"}
         />
       </div>
       <Hint text={hint} preview={preview} className="text-center" />
@@ -254,6 +254,9 @@ function SplitButtons({
     </div>
   );
 }
+
+/* Keeps the longest label on one line on a 360px phone. */
+const COMPACT = "max-sm:px-3 max-sm:text-base";
 
 function Action({
   label,
@@ -296,7 +299,7 @@ function Action({
         variant={variant}
         disabled={busy}
         htmlFor={htmlFor}
-        className={className}
+        className={cx(COMPACT, className)}
       >
         {icon}
         {label}
@@ -310,7 +313,7 @@ function Action({
       variant={variant}
       disabled={busy}
       onClick={onClick}
-      className={className}
+      className={cx(COMPACT, className)}
     >
       {icon}
       {label}
@@ -331,7 +334,7 @@ function Hint({
     <p
       className={cx(
         "text-ash",
-        preview ? "mt-2 text-[0.625rem] leading-snug" : "mt-3 text-small",
+        preview ? "mt-2 text-[0.625rem] leading-snug" : "mt-3 text-label sm:text-small",
         className,
       )}
     >

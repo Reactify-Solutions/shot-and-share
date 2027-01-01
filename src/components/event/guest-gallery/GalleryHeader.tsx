@@ -44,7 +44,7 @@ export function GalleryHeader({
   return (
     <>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 className="text-[1.625rem] sm:text-h2">Everyone&apos;s photos</h2>
+        <h2 className="text-[1.375rem] sm:text-h2">Everyone&apos;s photos</h2>
         {view !== "favorites" && shown > 0 && !selecting && (
           <span className="font-mono text-[0.6875rem] uppercase tracking-[0.16em] text-mist">
             {Math.max(total ?? 0, shown)} so far
