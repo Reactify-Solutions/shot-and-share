@@ -24,6 +24,9 @@ const VIEW_SIZES = "(max-width: 704px) 100vw, 672px";
 const SAFE_AREA =
   "p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))] sm:p-4";
 
+/** A video that fails on a link older than this gets a new link; they last 15 minutes. */
+const LINK_RETRY_AFTER_MS = 60_000;
+
 const DOCK_ITEM =
   "inline-flex h-12 min-w-12 shrink-0 items-center justify-center gap-2 rounded-full px-3.5 text-small font-semibold leading-none transition-colors hover:bg-scrim-ink/10 sm:px-4";
 
@@ -58,6 +61,9 @@ export function Lightbox({
 }) {
   const [full, setFull] = useState<MediaView | null>(null);
   const [linkPending, setLinkPending] = useState(true);
+  const [linkTry, setLinkTry] = useState(0);
+  const [unplayable, setUnplayable] = useState(false);
+  const linkedAt = useRef(0);
   const [ready, setReady] = useState<ReadonlySet<string>>(() => new Set());
   const markReady = (id: string) =>
     setReady((seen) => (seen.has(id) ? seen : new Set(seen).add(id)));
@@ -79,19 +85,30 @@ export function Lightbox({
   useEffect(() => {
     let live = true;
     setFull(null);
-
+    setUnplayable(false);
     setLinkPending(true);
     const params = new URLSearchParams({ token, id: item.id });
     fetch(`/api/photo?${params}`)
       .then((r) => r.json())
-      .then((data) => live && setFull(data?.id ? data : null))
+      .then((data) => {
+        if (!live) return;
+        linkedAt.current = Date.now();
+        setFull(data?.id ? data : null);
+      })
       .catch(() => live && setFull(null))
       .finally(() => live && setLinkPending(false));
     return () => {
       live = false;
     };
     // The id, not the item: a wall refresh hands over a new object for the same photo.
-  }, [token, item.id]);
+  }, [token, item.id, linkTry]);
+
+  const newLink = () => setLinkTry((n) => n + 1);
+
+  function onVideoError() {
+    if (Date.now() - linkedAt.current > LINK_RETRY_AFTER_MS) newLink();
+    else setUnplayable(true);
+  }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -103,7 +120,8 @@ export function Lightbox({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose, step, prev, next]);
 
-  const videoUrl = item.kind === "video" ? full?.url : undefined;
+  const videoUrl =
+    item.kind === "video" && !unplayable ? full?.url : undefined;
 
   const ambient = item.previewUrl ?? item.posterUrl ?? item.fullUrl;
 
@@ -150,6 +168,7 @@ export function Lightbox({
               item={media}
               at={at}
               videoUrl={at === 0 ? videoUrl : undefined}
+              onVideoError={onVideoError}
               loaded={ready.has(media.id)}
               onLoad={() => markReady(media.id)}
               warm={at === 0 || onScreen || ready.has(media.id)}
@@ -230,6 +249,27 @@ export function Lightbox({
         </div>
 
         <div className="flex min-h-0 flex-col items-center gap-2.5">
+          {unplayable && (
+            <p
+              role="status"
+              className={cx(
+                "pointer-events-auto max-w-sm rounded-2xl px-3.5 py-2 text-center text-label",
+                GLASS,
+              )}
+              onClick={(e) => e.stopPropagation()}
+            >
+              This video would not play here. Download it to watch, or{" "}
+              <button
+                type="button"
+                onClick={newLink}
+                className="font-semibold underline underline-offset-2"
+              >
+                try again
+              </button>
+              .
+            </p>
+          )}
+
           <div
             className={cx(
               "pointer-events-auto relative flex max-w-full items-center gap-1 rounded-full p-1.5",
@@ -302,6 +342,7 @@ function Slide({
   item,
   at,
   videoUrl,
+  onVideoError,
   loaded,
   onLoad,
   warm,
@@ -309,6 +350,7 @@ function Slide({
   item: MediaView;
   at: -1 | 0 | 1;
   videoUrl?: string;
+  onVideoError: () => void;
   loaded: boolean;
   onLoad: () => void;
   warm: boolean;
@@ -353,7 +395,8 @@ function Slide({
       <div
         className={cx(
           "relative flex h-full w-full max-w-2xl items-center justify-center",
-          item.kind === "video" && "pb-24",
+          // Clears the top buttons and the dock by the same gap.
+          item.kind === "video" && "pb-18 pt-14",
           standIn && "[container-type:size]",
         )}
       >
@@ -398,6 +441,7 @@ function Slide({
             controls
             playsInline
             preload="metadata"
+            onError={onVideoError}
             onClick={stop}
             className="max-h-full max-w-full rounded-md"
           />
