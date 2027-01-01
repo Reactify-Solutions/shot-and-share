@@ -8,8 +8,8 @@
  */
 
 import { spawn } from "node:child_process";
-import { createReadStream, createWriteStream } from "node:fs";
-import { mkdtemp, rm, stat } from "node:fs/promises";
+import { createWriteStream, openAsBlob } from "node:fs";
+import { mkdtemp, open, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
@@ -18,9 +18,11 @@ import { Readable } from "node:stream";
 const APP_URL = required("APP_URL");
 const WORKER_SECRET = required("WORKER_SECRET");
 const POLL_SECONDS = Number(process.env.POLL_SECONDS ?? 20);
-const BATCH = Number(process.env.BATCH ?? 3);
+const BATCH = Number(process.env.BATCH ?? 1);
 const FFMPEG = process.env.FFMPEG_PATH ?? "ffmpeg";
 const FFPROBE = process.env.FFPROBE_PATH ?? "ffprobe";
+const HEIF_DEC = process.env.HEIF_DEC_PATH ?? "heif-dec";
+const HEIF_INFO = process.env.HEIF_INFO_PATH ?? "heif-info";
 
 /**
  * Constant Rate Factor. 23 is ffmpeg's default and visually transparent for this
@@ -65,15 +67,15 @@ async function upload(target, filePath, contentType) {
   for (const [key, value] of Object.entries(target.upload.fields)) {
     form.append(key, value);
   }
-  const { size } = await stat(filePath);
-  const buffer = await new Response(createReadStream(filePath)).arrayBuffer();
-  form.append(target.upload.fileField, new Blob([buffer], { type: contentType }));
+  // Read from disk as it is sent: a converted clip can be over 1 GB.
+  const blob = await openAsBlob(filePath, { type: contentType });
+  form.append(target.upload.fileField, blob);
 
   const res = await fetch(target.upload.url, { method: "POST", body: form });
   if (!res.ok) {
     throw new Error(`Upload failed: ${res.status} ${await res.text()}`);
   }
-  return size;
+  return blob.size;
 }
 
 async function probe(filePath) {
@@ -155,25 +157,55 @@ async function handleVideo(job, dir) {
     );
   }
 
-  return { ...outputs, ...info };
+  // Measured on the output: a phone stores a portrait clip sideways plus a rotation.
+  return { ...outputs, ...(await probe(outputPath)) };
+}
+
+/** HEIC, HEIF and AVIF all open with an `ftyp` box. */
+async function isHeif(filePath) {
+  const file = await open(filePath);
+  try {
+    const { buffer } = await file.read(Buffer.alloc(8), 0, 8, 0);
+    return buffer.toString("latin1", 4, 8) === "ftyp";
+  } finally {
+    await file.close();
+  }
+}
+
+/**
+ * ffmpeg can return a single tile, or miss the crop of an edited photo, and the original
+ * is deleted afterwards. So HEIF goes through libheif and never falls back.
+ */
+async function decodeHeif(input, dir) {
+  const info = await run(HEIF_INFO, [input]);
+  const images = info.split("\n").filter((line) => line.startsWith("image:"));
+  const primary = images.findIndex((line) => line.includes("primary"));
+  if (images.length !== 1 && primary === -1) {
+    throw new Error("HEIF file has no primary image");
+  }
+
+  await run(HEIF_DEC, ["--quiet", input, path.join(dir, "decoded.png")]);
+  // Bursts and edited photos hold several pictures, written as decoded-1.png and so on.
+  const name = images.length === 1 ? "decoded.png" : `decoded-${primary + 1}.png`;
+  return path.join(dir, name);
 }
 
 async function handleImage(job, dir) {
   const input = path.join(dir, "input");
   await download(job.input, input);
 
-  const info = await probe(input);
   const outputs = { mediaBytes: 0, thumbBytes: 0, posterBytes: 0 };
+  const source = (await isHeif(input)) ? await decodeHeif(input, dir) : input;
 
-  // ffmpeg decodes HEIC where it was built with libheif, which every current build is -
-  // so one codec toolchain instead of two. No scale filter: the photo keeps every pixel
-  // it was taken with.
+  // No scale filter: the photo keeps every pixel it was taken with.
   const fullPath = path.join(dir, "full.jpg");
   // -map_metadata -1 for the same reason it is on the video: this is the one photo path
   // that does not go through the browser's canvas.
   await run(FFMPEG, [
     "-y",
-    "-i", input,
+    "-i", source,
+    "-frames:v", "1",
+    "-pix_fmt", "yuvj420p",
     "-q:v", "3",
     "-map_metadata", "-1",
     fullPath,
@@ -192,7 +224,7 @@ async function handleImage(job, dir) {
       const thumbPath = path.join(dir, "thumb.webp");
       await run(FFMPEG, [
         "-y",
-        "-i", input,
+        "-i", fullPath,
         "-vf", "scale='min(640,iw)':-2:flags=lanczos",
         "-c:v", "libwebp",
         "-quality", "78",
@@ -211,7 +243,8 @@ async function handleImage(job, dir) {
     }
   }
 
-  return { ...outputs, ...info };
+  const { width, height } = await probe(fullPath);
+  return { ...outputs, width, height };
 }
 
 async function report(payload) {
@@ -266,8 +299,9 @@ async function claim() {
 
 async function main() {
   console.log(`[worker] polling ${APP_URL} every ${POLL_SECONDS}s`);
-  // Fail fast and loudly if ffmpeg is missing.
+  // Fail fast and loudly if a tool is missing.
   await run(FFMPEG, ["-version"]);
+  await run(HEIF_DEC, ["--version"]);
 
   for (;;) {
     try {

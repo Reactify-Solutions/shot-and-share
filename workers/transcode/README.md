@@ -1,7 +1,6 @@
 # Transcode worker
 
-Finishes the two jobs a browser cannot do. **It is not deployed** - the code is
-here and runs anywhere with ffmpeg, but it needs a host.
+Finishes the two jobs a browser cannot do. It runs anywhere Docker does.
 
 ## What it does
 
@@ -22,12 +21,15 @@ the browser before it leaves the phone and never reaches this queue.
 docker build -t shot-and-share-transcode .
 
 docker run --rm \
-  -e APP_URL=https://shotandshare.com \
+  -e APP_URL=https://www.shotandshare.com \
   -e WORKER_SECRET=... \
   shot-and-share-transcode
 ```
 
-Locally, with ffmpeg already installed:
+Use the `www` address: the bare domain redirects, and the redirect drops the
+secret, so every request would come back as 401.
+
+Locally, with ffmpeg and libheif's `heif-dec` already installed:
 
 ```bash
 APP_URL=http://localhost:3000 WORKER_SECRET=dev node index.mjs
@@ -46,11 +48,23 @@ This is deliberate. A process running ffmpeg over files uploaded by strangers is
 the most likely thing in this system to be compromised, and ffmpeg parsing a
 hostile file has a long history of doing so. It is given nothing worth stealing.
 
+## Why photos go through libheif
+
+An iPhone photo is stored as dozens of tiles, and an edited one carries its crop
+separately. In tests ffmpeg, even at 8.1, returned the wrong picture for some
+edited photos without reporting an error. The original is deleted after a
+conversion, so a wrong result would be permanent.
+
 ## Where to run it
+
+Run **one copy only**. Jobs are not marked as taken, so two copies would convert
+the same file. In Coolify, set container naming to a consistent name, which turns
+off rolling updates. Give it about 4 CPU cores: each conversion has 4 hours before
+its links expire.
 
 | Option | Notes |
 |---|---|
-| **Fargate**, one small always-on task | Simplest. A single 0.5 vCPU task keeps up with far more than launch volume, and there is no 15-minute ceiling to design around |
+| **Fargate**, one small always-on task | Simple. Give it 4 vCPU, since 0.5 is too slow for 4K video. There is no 15-minute ceiling to design around |
 | **Lambda** with an ffmpeg layer | Cheaper when idle, but a long wedding video will hit the 15-minute limit and the ephemeral disk cap |
 | **A spare box** | Fine. It is a polling loop with no inbound ports |
 
@@ -74,8 +88,9 @@ away what the worker wrote rather than pushing the host over their limit.
 | Variable | Default | |
 |---|---|---|
 | `POLL_SECONDS` | 20 | How often to ask for work |
-| `BATCH` | 3 | Jobs claimed per poll |
-| `FFMPEG_PATH` / `FFPROBE_PATH` | `ffmpeg` / `ffprobe` | For layer-based deployments |
+| `BATCH` | 1 | Jobs claimed per poll. They share one 4-hour limit, so 1 gives each file all of it |
+| `FFMPEG_PATH` / `FFPROBE_PATH` | `ffmpeg` / `ffprobe` | If they are not on the path |
+| `HEIF_DEC_PATH` / `HEIF_INFO_PATH` | `heif-dec` / `heif-info` | Same |
 
 `VIDEO_CRF` is 23 in the source. Raising it to 26 roughly halves the output
 again and starts to show on a projector - which is exactly where wedding videos

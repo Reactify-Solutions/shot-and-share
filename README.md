@@ -632,9 +632,8 @@ Stated plainly rather than left to be discovered:
 - **Rate limits are per instance.** The real controls belong at the CDN edge,
   where they work across every instance; what is in `lib/ratelimit.ts` is a
   second line, not a guarantee.
-- **The transcode worker is written but not deployed.** `workers/transcode`
-  runs anywhere with ffmpeg and has a Dockerfile, but it needs a host - Fargate
-  is the recommendation. Until it runs, HEIC uploaded from a non-Safari browser
+- **The transcode worker needs its own host.** `workers/transcode` has a
+  Dockerfile and runs on any server with Docker. Until it runs, HEIC uploaded from a non-Safari browser
   stays unviewable in the gallery and videos are served in whatever format they
   arrived in. Nothing is lost in either case: the originals are intact,
   downloadable, and in the ZIP.
